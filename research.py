@@ -79,9 +79,11 @@ def refresh(args):
     """One bounded fetch per unique reviewed source; failures become review items."""
     rows = read_json(ROOT/'data/reviewed.json')
     urls = sorted({e['url'] for row in rows for e in row['evidence']})
-    if args.limit: urls = urls[:args.limit]
     if getattr(args, 'missing_only', False):
         urls = [u for u in urls if not (ROOT/'cache'/(hashlib.sha256(u.encode()).hexdigest()[:20]+'.json')).exists()]
+    # --limit counts sources actually fetched, so a resume run takes the next
+    # uncached sources instead of re-selecting the first ones and stopping.
+    if args.limit is not None: urls = urls[:max(0, args.limit)]
     results = []
     for index,url in enumerate(urls,1):
         key = hashlib.sha256(url.encode()).hexdigest()[:20]
